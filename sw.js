@@ -3,7 +3,7 @@
    app opens fast and shows a friendly message when there is no internet.
    The real app (Google Apps Script) is always loaded fresh from Google. */
 
-const CACHE = "snowtex-eng-v1";
+const CACHE = "snowtex-eng-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 
 self.addEventListener("install", function(event) {

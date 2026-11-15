@@ -113,11 +113,25 @@
     var bar = document.getElementById("installBar");
     var text = document.getElementById("installText");
     var go = document.getElementById("installGo");
-    var installed = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-    var closed = false;
-    try { closed = localStorage.getItem("INSTALL_BAR_CLOSED") === "1"; } catch (e) {}
+    var standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 
-    if (installed || closed) return;
+    var store = function(key, value) { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; } };
+
+    // Opened as the installed app once = installed on this device: never show the bar again
+    if (standalone) store("APP_INSTALLED", "1");
+
+    var installed = standalone || store("APP_INSTALLED") === "1";
+    var closed = store("INSTALL_BAR_CLOSED") === "1";
+    var shown = Number(store("INSTALL_BAR_SHOWN") || 0);
+
+    // Shown at most 3 times on a device; after that it stops by itself
+    if (installed || closed || shown >= 3) return;
+
+    var showBar = function() {
+      if (bar.classList.contains("show")) return;
+      bar.classList.add("show");
+      store("INSTALL_BAR_SHOWN", String(shown + 1));
+    };
 
     var prompt = null;
 
@@ -125,13 +139,15 @@
     window.addEventListener("beforeinstallprompt", function(e) {
       e.preventDefault();
       prompt = e;
-      setTimeout(function() { bar.classList.add("show"); }, 4000);
+      setTimeout(showBar, 4000);
     });
 
     go.onclick = function() {
       if (!prompt) return;
       prompt.prompt();
-      prompt.userChoice.finally(function() { bar.classList.remove("show"); prompt = null; });
+      prompt.userChoice.then(function(choice) {
+        if (choice && choice.outcome === "accepted") store("APP_INSTALLED", "1");
+      }).finally(function() { bar.classList.remove("show"); prompt = null; });
     };
 
     document.getElementById("installClose").onclick = function() {
@@ -139,14 +155,14 @@
       try { localStorage.setItem("INSTALL_BAR_CLOSED", "1"); } catch (e) {}
     };
 
-    window.addEventListener("appinstalled", function() { bar.classList.remove("show"); });
+    window.addEventListener("appinstalled", function() { bar.classList.remove("show"); store("APP_INSTALLED", "1"); });
 
     // iPhone / iPad (Safari has no install button): show how
     var iOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (iOS) {
       text.innerHTML = "<b>Install Snowtex Engineering</b><br>Tap <b>Share</b> ⬆️ then <b>Add to Home Screen</b>.";
       go.style.display = "none";
-      setTimeout(function() { bar.classList.add("show"); }, 4000);
+      setTimeout(showBar, 4000);
     }
   })();
 </script>
