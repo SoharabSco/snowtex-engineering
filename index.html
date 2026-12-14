@@ -83,7 +83,11 @@
   (function openApp() {
     var params = new URLSearchParams(location.search);
     var pass = new URLSearchParams();
-    ["m", "machine"].forEach(function(k) { if (params.get(k)) pass.set(k, params.get(k)); });
+    // a QR sticker opens ...?machine=ELE-0001 (or the short ?m=ELE-0001)
+    var machineId = params.get("machine") || params.get("m");
+    if (machineId) pass.set("machine", machineId);
+    // tell the app the address of this page, so new QR stickers can use it
+    pass.set("fd", location.origin + location.pathname.replace(/index\.html$/i, ""));
     var query = pass.toString();
     var frame = document.getElementById("app");
     var splash = document.getElementById("splash");
